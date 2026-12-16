@@ -15,8 +15,10 @@ import httpx
 
 from app.timeutil import parse_utc
 
-PLASMA = "/products/solar-wind/plasma-{window}.json"
-MAG = "/products/solar-wind/mag-{window}.json"
+# Real-time solar wind (RTSW): last ~24 h of 1-minute data from every L1 spacecraft
+# (e.g. SWFO-L1, ACE, IMAP). SWPC flags the one it uses operationally as "active".
+RTSW_WIND = "/json/rtsw/rtsw_wind_1m.json"
+RTSW_MAG = "/json/rtsw/rtsw_mag_1m.json"
 KP_FORECAST = "/products/noaa-planetary-k-index-forecast.json"
 OVATION = "/json/ovation_aurora_latest.json"
 
@@ -55,18 +57,28 @@ def rows_as_dicts(payload: Any) -> list[dict[str, Any]]:
     return [{str(k).lower(): v for k, v in row.items()} for row in payload]
 
 
-def parse_solar_wind(plasma: Any, mag: Any) -> list[dict[str, Any]]:
-    """Join plasma and magnetic field samples on time_tag."""
+def _active_rows(payload: Any) -> list[dict[str, Any]]:
+    rows = rows_as_dicts(payload)
+    return [r for r in rows if r.get("active", True)]
+
+
+def _minute(value: str) -> datetime:
+    return parse_utc(value).replace(second=0, microsecond=0)
+
+
+def parse_solar_wind(wind: Any, mag: Any) -> list[dict[str, Any]]:
+    """Join plasma and magnetic field samples from the active spacecraft, per minute."""
     merged: dict[datetime, dict[str, Any]] = {}
-    for row in rows_as_dicts(plasma):
-        t = parse_utc(row["time_tag"])
+    for row in _active_rows(wind):
+        t = _minute(row["time_tag"])
         merged.setdefault(t, {"time": t}).update(
-            speed=_float(row.get("speed")),
-            density=_float(row.get("density")),
-            temperature=_float(row.get("temperature")),
+            source=row.get("source"),
+            speed=_float(row.get("proton_speed", row.get("speed"))),
+            density=_float(row.get("proton_density", row.get("density"))),
+            temperature=_float(row.get("proton_temperature", row.get("temperature"))),
         )
-    for row in rows_as_dicts(mag):
-        t = parse_utc(row["time_tag"])
+    for row in _active_rows(mag):
+        t = _minute(row["time_tag"])
         merged.setdefault(t, {"time": t}).update(
             bx=_float(row.get("bx_gsm")),
             by=_float(row.get("by_gsm")),
@@ -117,10 +129,8 @@ class SwpcClient:
         response.raise_for_status()
         return response.json()
 
-    def solar_wind(self, window: str = "2-hour") -> list[dict[str, Any]]:
-        return parse_solar_wind(
-            self._get(PLASMA.format(window=window)), self._get(MAG.format(window=window))
-        )
+    def solar_wind(self) -> list[dict[str, Any]]:
+        return parse_solar_wind(self._get(RTSW_WIND), self._get(RTSW_MAG))
 
     def kp_forecast(self) -> list[KpRecord]:
         return parse_kp_forecast(self._get(KP_FORECAST))

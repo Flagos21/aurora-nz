@@ -54,21 +54,31 @@ class OpenMeteoClient:
         keys = [(round(lat, 2), round(lon, 2)) for lat, lon in coords]
         missing = [k for k in dict.fromkeys(keys) if not self._fresh(k, now)]
         if missing:
-            response = self._client.get(
-                self._url,
-                params={
-                    "latitude": ",".join(str(lat) for lat, _ in missing),
-                    "longitude": ",".join(str(lon) for _, lon in missing),
-                    "hourly": "cloud_cover",
-                    "timezone": "GMT",
-                    "past_days": 1,
-                    "forecast_days": 2,
-                },
-            )
-            response.raise_for_status()
-            for key, series in zip(missing, parse_cloud_cover(response.json()), strict=True):
+            try:
+                fetched = self._fetch(missing)
+            except httpx.HTTPError:
+                # Open-Meteo rate-limits shared IPs; serve stale data rather than nothing.
+                if all(k in self._cache for k in keys):
+                    return [self._cache[k][1] for k in keys]
+                raise
+            for key, series in zip(missing, fetched, strict=True):
                 self._cache[key] = (now, series)
         return [self._cache[k][1] for k in keys]
+
+    def _fetch(self, coords: list[tuple[float, float]]) -> list[CloudSeries]:
+        response = self._client.get(
+            self._url,
+            params={
+                "latitude": ",".join(str(lat) for lat, _ in coords),
+                "longitude": ",".join(str(lon) for _, lon in coords),
+                "hourly": "cloud_cover",
+                "timezone": "GMT",
+                "past_days": 1,
+                "forecast_days": 2,
+            },
+        )
+        response.raise_for_status()
+        return parse_cloud_cover(response.json())
 
     def _fresh(self, key: tuple[float, float], now: float) -> bool:
         hit = self._cache.get(key)

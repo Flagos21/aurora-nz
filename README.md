@@ -32,7 +32,7 @@ heading outside.
 
 | Source | What | Cadence |
 | --- | --- | --- |
-| [NOAA SWPC real-time solar wind](https://services.swpc.noaa.gov/products/solar-wind/) | Speed, density, temperature and IMF (Bx, By, **Bz**, Bt) at L1 | 1 min |
+| [NOAA SWPC real-time solar wind](https://services.swpc.noaa.gov/json/rtsw/) | Speed, density, temperature and IMF (Bx, By, **Bz**, Bt) at L1, from the spacecraft SWPC marks as active | 1 min |
 | [NOAA planetary Kp forecast](https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json) | Observed, estimated and predicted Kp, NOAA G-scale | 3 h |
 | [NOAA OVATION Prime](https://services.swpc.noaa.gov/json/ovation_aurora_latest.json) | Aurora probability on a 1° global grid, 30-90 min ahead | ~5 min |
 | [Open-Meteo](https://open-meteo.com/) | Hourly total cloud cover | 1 h |
@@ -49,8 +49,8 @@ factors between 0 and 1:
    how high above your horizon emission at ~200 km altitude would appear from that
    distance. Cells that sink below ~2° of elevation (about 1,600 km away) do not count.
 2. **Darkness**: 0 in daylight and civil twilight, 1 when the sun is 18° below the horizon.
-   Around the December solstice the far south never reaches full astronomical darkness,
-   and the score shows that.
+   Around the December solstice, full darkness in Southland lasts only an hour or two
+   around 1:30 am, and the score shows that.
 3. **Moon**: a bright moon high in the sky washes out faint aurora.
 4. **Cloud**: the clear-sky fraction for the current hour.
 

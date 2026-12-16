@@ -7,11 +7,12 @@ from app.db import Base
 
 
 class SolarWind(Base):
-    """One-minute solar wind sample at L1 (DSCOVR/ACE real-time solar wind)."""
+    """One-minute solar wind sample at L1 from SWPC's active real-time spacecraft."""
 
     __tablename__ = "solar_wind"
 
     time: Mapped[datetime] = mapped_column(DateTime, primary_key=True)
+    source: Mapped[str | None] = mapped_column(String(16))  # spacecraft, e.g. SOLAR1, ACE
     speed: Mapped[float | None] = mapped_column(Float)  # km/s
     density: Mapped[float | None] = mapped_column(Float)  # p/cm^3
     temperature: Mapped[float | None] = mapped_column(Float)  # K

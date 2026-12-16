@@ -20,17 +20,30 @@ def test_rows_as_dicts_accepts_tables_and_objects():
     assert rows_as_dicts([]) == []
 
 
-def test_parse_solar_wind_joins_plasma_and_mag(load_fixture):
-    rows = parse_solar_wind(load_fixture("plasma-2-hour.json"), load_fixture("mag-2-hour.json"))
-    assert len(rows) == 3
-    first = rows[0]
-    assert first["time"] == datetime(2026, 12, 16, 10, 0)
-    assert first["speed"] == 612.4
-    assert first["bz"] == -12.3
-    assert rows[2]["speed"] is None and rows[2]["bz"] == -15.1
+def test_parse_solar_wind_uses_active_spacecraft_only(load_fixture):
+    rows = parse_solar_wind(load_fixture("rtsw-wind-1m.json"), load_fixture("rtsw-mag-1m.json"))
+    assert [r["time"] for r in rows] == [datetime(2026, 12, 16, 18, m) for m in (20, 21, 22, 23)]
+    at_1822 = rows[2]
+    assert at_1822["source"] == "SOLAR1"
+    assert at_1822["speed"] == 382.6  # SOLAR1, not the inactive ACE sample
+    assert at_1822["bz"] == 3.0  # SOLAR1, not the inactive IMAP sample
+    # 18:23 only has a magnetometer sample so far.
+    assert "speed" not in rows[3] and rows[3]["bz"] == 3.08
 
 
-def test_parse_kp_forecast(load_fixture):
+def test_parse_kp_forecast_objects(load_fixture):
+    records = parse_kp_forecast(load_fixture("kp-forecast-objects.json"))
+    assert [r.kind for r in records] == [
+        "observed",
+        "observed",
+        "estimated",
+        "predicted",
+        "predicted",
+    ]
+    assert records[0].time == datetime(2026, 12, 16, 12)
+
+
+def test_parse_kp_forecast_table(load_fixture):
     records = parse_kp_forecast(load_fixture("kp-forecast.json"))
     assert [r.kind for r in records] == ["observed", "estimated", "predicted", "predicted"]
     assert records[2].kp == 7.0 and records[2].noaa_scale == "G3"
@@ -47,11 +60,11 @@ def test_parse_ovation_keeps_southern_nonzero_points(load_fixture):
 
 @respx.mock(base_url="https://swpc.test")
 def test_client_fetches_solar_wind(respx_mock, load_fixture):
-    respx_mock.get("/products/solar-wind/plasma-2-hour.json").mock(
-        return_value=httpx.Response(200, json=load_fixture("plasma-2-hour.json"))
+    respx_mock.get("/json/rtsw/rtsw_wind_1m.json").mock(
+        return_value=httpx.Response(200, json=load_fixture("rtsw-wind-1m.json"))
     )
-    respx_mock.get("/products/solar-wind/mag-2-hour.json").mock(
-        return_value=httpx.Response(200, json=load_fixture("mag-2-hour.json"))
+    respx_mock.get("/json/rtsw/rtsw_mag_1m.json").mock(
+        return_value=httpx.Response(200, json=load_fixture("rtsw-mag-1m.json"))
     )
     client = SwpcClient("https://swpc.test")
-    assert len(client.solar_wind()) == 3
+    assert len(client.solar_wind()) == 4

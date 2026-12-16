@@ -63,9 +63,11 @@ def health() -> dict[str, str]:
 @app.get("/api/v1/now", response_model=NowOut)
 def now(session: SessionDep) -> NowOut:
     current = utcnow()
+    # Plasma and magnetometer minutes arrive separately; prefer the newest complete sample.
+    latest = select(SolarWind).order_by(SolarWind.time.desc())
     wind = session.scalar(
-        select(SolarWind).where(SolarWind.speed.is_not(None)).order_by(SolarWind.time.desc())
-    )
+        latest.where(SolarWind.speed.is_not(None), SolarWind.bz.is_not(None))
+    ) or session.scalar(latest)
     kp_latest = session.scalar(
         select(KpIndex)
         .where(KpIndex.kind != "predicted", KpIndex.time <= current)

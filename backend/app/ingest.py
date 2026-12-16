@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.models import KpIndex, OvationSnapshot, SolarWind
@@ -12,8 +14,8 @@ from app.sources.swpc import SwpcClient
 log = logging.getLogger(__name__)
 
 
-def ingest_solar_wind(session: Session, swpc: SwpcClient, window: str = "2-hour") -> int:
-    rows = swpc.solar_wind(window)
+def ingest_solar_wind(session: Session, swpc: SwpcClient) -> int:
+    rows = swpc.solar_wind()
     for row in rows:
         session.merge(SolarWind(**row))
     session.commit()
@@ -30,13 +32,24 @@ def ingest_kp(session: Session, swpc: SwpcClient) -> int:
     return len(records)
 
 
-def ingest_ovation(session: Session, swpc: SwpcClient, max_latitude: float = -30.0) -> int:
+def ingest_ovation(
+    session: Session,
+    swpc: SwpcClient,
+    max_latitude: float = -30.0,
+    retention: timedelta = timedelta(hours=6),
+) -> int:
+    """Store the latest OVATION grid and drop snapshots older than retention (grids are large)."""
     grid = swpc.ovation(max_latitude)
     session.merge(
         OvationSnapshot(
             observation_time=grid.observation_time,
             forecast_time=grid.forecast_time,
             points=grid.points,
+        )
+    )
+    session.execute(
+        delete(OvationSnapshot).where(
+            OvationSnapshot.observation_time < grid.observation_time - retention
         )
     )
     session.commit()

@@ -19,8 +19,8 @@ class FakeSwpc(SwpcClient):
     def __init__(self, load):
         self.load = load
 
-    def solar_wind(self, window="2-hour"):
-        return parse_solar_wind(self.load("plasma-2-hour.json"), self.load("mag-2-hour.json"))
+    def solar_wind(self):
+        return parse_solar_wind(self.load("rtsw-wind-1m.json"), self.load("rtsw-mag-1m.json"))
 
     def kp_forecast(self):
         return parse_kp_forecast(self.load("kp-forecast.json"))
@@ -69,11 +69,11 @@ def client(session_factory):
 
 def test_ingest_is_idempotent(session_factory, load_fixture):
     with session_factory() as session:
-        assert ingest_solar_wind(session, FakeSwpc(load_fixture)) == 3
-        assert ingest_solar_wind(session, FakeSwpc(load_fixture)) == 3
+        assert ingest_solar_wind(session, FakeSwpc(load_fixture)) == 4
+        assert ingest_solar_wind(session, FakeSwpc(load_fixture)) == 4
         from app.models import SolarWind
 
-        assert session.query(SolarWind).count() == 3
+        assert session.query(SolarWind).count() == 4
 
 
 def test_health(client):
@@ -87,7 +87,11 @@ def test_locations(client):
 
 def test_now_reports_latest_sample(client):
     body = client.get("/api/v1/now").json()
-    assert body["solar_wind"]["speed"] == 618.9
+    # 18:23 has only a magnetometer sample, so the newest complete minute is 18:22.
+    assert body["solar_wind"]["time"] == "2026-12-16T18:22:00Z"
+    assert body["solar_wind"]["speed"] == 382.6
+    assert body["solar_wind"]["bz"] == 3.0
+    assert body["solar_wind"]["source"] == "SOLAR1"
     assert body["ovation_observation_time"] == "2026-12-16T10:05:00Z"
 
 

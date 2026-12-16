@@ -38,9 +38,8 @@ def run_forever() -> None:
 
         return call
 
-    # Backfill a week of solar wind once, then keep the last two hours fresh.
+    # The RTSW feed carries the last ~24 h, so the first run also backfills a day.
     jobs = [
-        Job("solar-wind-backfill", 10**9, with_session(ingest_solar_wind, "7-day")),
         Job("solar-wind", settings.solar_wind_interval_s, with_session(ingest_solar_wind)),
         Job("kp", settings.kp_interval_s, with_session(ingest_kp)),
         Job(

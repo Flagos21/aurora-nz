@@ -24,3 +24,12 @@ def test_client_batches_and_caches():
     assert len(client.cloud_cover(coords)) == 2
     assert route.call_count == 1
     assert route.calls[0].request.url.params["latitude"] == "-46.41,-45.88"
+
+
+@respx.mock
+def test_client_serves_stale_data_when_rate_limited():
+    route = respx.get("https://meteo.test/v1/forecast")
+    route.side_effect = [httpx.Response(200, json=ONE), httpx.Response(429)]
+    client = OpenMeteoClient("https://meteo.test/v1/forecast", ttl_s=0)
+    first = client.cloud_cover([(-46.41, 168.35)])
+    assert client.cloud_cover([(-46.41, 168.35)]) == first

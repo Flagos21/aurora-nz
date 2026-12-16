@@ -13,6 +13,7 @@ class SolarWindOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     time: UtcDatetime
+    source: str | None
     speed: float | None
     density: float | None
     temperature: float | None
