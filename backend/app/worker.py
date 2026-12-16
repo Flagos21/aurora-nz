@@ -1,0 +1,67 @@
+"""Ingestion worker: polls NOAA SWPC on a fixed schedule and writes to the database.
+
+Run with ``python -m app.worker``.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from app.config import get_settings
+from app.db import SessionLocal, init_db
+from app.ingest import ingest_kp, ingest_ovation, ingest_solar_wind
+from app.sources.swpc import SwpcClient
+
+log = logging.getLogger("aurora.worker")
+
+
+@dataclass
+class Job:
+    name: str
+    interval_s: int
+    run: Callable[[], object]
+    next_run: float = 0.0
+
+
+def run_forever() -> None:
+    settings = get_settings()
+    init_db()
+    swpc = SwpcClient(settings.swpc_base_url, settings.http_timeout_s)
+
+    def with_session(fn: Callable, *args) -> Callable[[], object]:
+        def call() -> object:
+            with SessionLocal() as session:
+                return fn(session, swpc, *args)
+
+        return call
+
+    # Backfill a week of solar wind once, then keep the last two hours fresh.
+    jobs = [
+        Job("solar-wind-backfill", 10**9, with_session(ingest_solar_wind, "7-day")),
+        Job("solar-wind", settings.solar_wind_interval_s, with_session(ingest_solar_wind)),
+        Job("kp", settings.kp_interval_s, with_session(ingest_kp)),
+        Job(
+            "ovation",
+            settings.ovation_interval_s,
+            with_session(ingest_ovation, settings.ovation_max_latitude),
+        ),
+    ]
+    log.info("worker started with %d jobs", len(jobs))
+    while True:
+        now = time.monotonic()
+        for job in jobs:
+            if now >= job.next_run:
+                try:
+                    job.run()
+                except Exception:  # keep the loop alive; the next run retries
+                    log.exception("job %s failed", job.name)
+                job.next_run = now + job.interval_s
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    run_forever()
