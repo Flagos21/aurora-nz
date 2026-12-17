@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, Float, String
+from sqlalchemy import JSON, BigInteger, DateTime, Float, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -44,3 +44,26 @@ class OvationSnapshot(Base):
     observation_time: Mapped[datetime] = mapped_column(DateTime, primary_key=True)
     forecast_time: Mapped[datetime] = mapped_column(DateTime)
     points: Mapped[list] = mapped_column(JSON)
+
+
+class Subscription(Base):
+    """A Telegram chat that wants an alert when a place's score reaches a threshold."""
+
+    __tablename__ = "subscription"
+    __table_args__ = (UniqueConstraint("chat_id", "location_slug"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    location_slug: Mapped[str] = mapped_column(String(64))
+    threshold: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    last_alert_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class KeyValue(Base):
+    """Small bits of worker state, such as the Telegram update offset."""
+
+    __tablename__ = "key_value"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(256))

@@ -9,10 +9,15 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 
+from app.alerts.bot import process_updates
+from app.alerts.notify import check_alerts
+from app.alerts.telegram import TelegramClient
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.ingest import ingest_kp, ingest_ovation, ingest_solar_wind
+from app.sources.openmeteo import OpenMeteoClient
 from app.sources.swpc import SwpcClient
 
 log = logging.getLogger("aurora.worker")
@@ -48,6 +53,27 @@ def run_forever() -> None:
             with_session(ingest_ovation, settings.ovation_max_latitude),
         ),
     ]
+    if settings.telegram_bot_token:
+        telegram = TelegramClient(settings.telegram_bot_token, settings.telegram_api_url)
+        clouds = OpenMeteoClient(settings.open_meteo_url, settings.http_timeout_s)
+
+        def bot() -> object:
+            with SessionLocal() as session:
+                return process_updates(session, telegram, clouds)
+
+        def alerts() -> object:
+            with SessionLocal() as session:
+                return check_alerts(
+                    session,
+                    clouds,
+                    telegram,
+                    cooldown=timedelta(hours=settings.alert_cooldown_hours),
+                    dashboard_url=settings.dashboard_url,
+                )
+
+        jobs += [Job("telegram-bot", 3, bot), Job("alerts", settings.alert_interval_s, alerts)]
+    else:
+        log.info("AURORA_TELEGRAM_BOT_TOKEN not set: Telegram bot and alerts are off")
     log.info("worker started with %d jobs", len(jobs))
     while True:
         now = time.monotonic()

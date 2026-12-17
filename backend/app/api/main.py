@@ -12,11 +12,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.astro import sky_conditions
 from app.config import get_settings
 from app.db import get_session, init_db
-from app.locations import BY_SLUG, LOCATIONS, Location
-from app.models import KpIndex, OvationSnapshot, SolarWind
+from app.locations import BY_SLUG, LOCATIONS
+from app.models import KpIndex, SolarWind
 from app.schemas import (
     KpForecastOut,
     KpOut,
@@ -26,9 +25,9 @@ from app.schemas import (
     ScoreOut,
     SolarWindOut,
 )
-from app.score import visibility_score
+from app.scoring import compute_scores, latest_ovation
 from app.sources.kpforecast import KpForecastClient
-from app.sources.openmeteo import CloudProvider, CloudSeries, OpenMeteoClient
+from app.sources.openmeteo import CloudProvider, OpenMeteoClient
 from app.timeutil import to_naive_utc, utcnow
 
 log = logging.getLogger(__name__)
@@ -101,7 +100,7 @@ def now(session: SessionDep) -> NowOut:
         )
         .order_by(KpIndex.kp.desc(), KpIndex.time)
     )
-    ovation = _latest_ovation(session)
+    ovation = latest_ovation(session)
     return NowOut(
         solar_wind=SolarWindOut.model_validate(wind) if wind else None,
         kp_latest=KpOut.model_validate(kp_latest) if kp_latest else None,
@@ -151,7 +150,7 @@ def ovation(
 
     Longitudes are 0-360 (east), so the box can cross the antimeridian (e.g. 140-200).
     """
-    snapshot = _latest_ovation(session)
+    snapshot = latest_ovation(session)
     if snapshot is None:
         raise HTTPException(503, "No OVATION data ingested yet")
     points = [
@@ -180,13 +179,13 @@ def score(
     at: datetime | None = None,
 ) -> ScoreOut:
     when = to_naive_utc(at) if at else utcnow()
-    return _scores(session, clouds, [(lat, lon, None)], when)[0]
+    return compute_scores(session, clouds, [(lat, lon, None)], when)[0]
 
 
 @app.get("/api/v1/score/locations", response_model=list[ScoreOut])
 def score_locations(session: SessionDep, clouds: CloudDep, at: datetime | None = None):
     when = to_naive_utc(at) if at else utcnow()
-    return _scores(session, clouds, [(loc.lat, loc.lon, loc) for loc in LOCATIONS], when)
+    return compute_scores(session, clouds, [(loc.lat, loc.lon, loc) for loc in LOCATIONS], when)
 
 
 @app.get("/api/v1/score/locations/{slug}", response_model=ScoreOut)
@@ -195,48 +194,4 @@ def score_location(slug: str, session: SessionDep, clouds: CloudDep, at: datetim
     if loc is None:
         raise HTTPException(404, f"Unknown location {slug!r}")
     when = to_naive_utc(at) if at else utcnow()
-    return _scores(session, clouds, [(loc.lat, loc.lon, loc)], when)[0]
-
-
-def _latest_ovation(session: Session) -> OvationSnapshot | None:
-    return session.scalar(select(OvationSnapshot).order_by(OvationSnapshot.observation_time.desc()))
-
-
-def _cloud_at(series: CloudSeries | None, when: datetime) -> float | None:
-    if not series:
-        return None
-    return series.get(when.replace(minute=0, second=0, microsecond=0))
-
-
-def _scores(
-    session: Session,
-    clouds: CloudProvider,
-    targets: list[tuple[float, float, Location | None]],
-    when: datetime,
-) -> list[ScoreOut]:
-    ovation = _latest_ovation(session)
-    points = ovation.points if ovation else []
-    try:
-        cloud_series: list[CloudSeries | None] = list(
-            clouds.cloud_cover([(lat, lon) for lat, lon, _ in targets])
-        )
-    except Exception:
-        log.warning("cloud cover unavailable; scoring without it", exc_info=True)
-        cloud_series = [None] * len(targets)
-
-    results = []
-    for (lat, lon, loc), series in zip(targets, cloud_series, strict=True):
-        breakdown = visibility_score(
-            lat, lon, points, sky_conditions(lat, lon, when), _cloud_at(series, when)
-        )
-        results.append(
-            ScoreOut(
-                lat=lat,
-                lon=lon,
-                at=when,
-                location=LocationOut(**asdict(loc)) if loc else None,
-                ovation_observation_time=ovation.observation_time if ovation else None,
-                **asdict(breakdown),
-            )
-        )
-    return results
+    return compute_scores(session, clouds, [(loc.lat, loc.lon, loc)], when)[0]

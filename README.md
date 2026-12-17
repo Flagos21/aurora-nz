@@ -9,8 +9,8 @@ heading outside.
 
 ![Aurora NZ dashboard on a quiet night: Kp 2.3, the auroral oval far south of New Zealand](docs/dashboard.png)
 
-> Status: in development. Ingestion, the scoring API and the web dashboard work against live
-> data; alerts and a public deployment are next (see [Roadmap](#roadmap)).
+> Status: in development. Ingestion, scoring, the dashboard, the LSTM Kp forecast and Telegram
+> alerts all work against live data; a public deployment is next (see [Roadmap](#roadmap)).
 
 ## How it works
 
@@ -27,7 +27,7 @@ heading outside.
                         │  FastAPI  ·  scoring engine  │
                         └──────────────┬───────────────┘
                                        ▼
-                Next.js dashboard (map, charts) · alerts (planned)
+         Next.js dashboard (map, charts) · Telegram bot and alerts (worker)
 ```
 
 ### Data sources
@@ -74,6 +74,35 @@ factor and the part of the oval you are looking at, so the number is never a bla
 | `GET /api/v1/ovation` | Latest OVATION grid around New Zealand (longitudes 0-360, so boxes can cross 180°) |
 
 Interactive docs are served at `/docs`.
+
+## Telegram alerts
+
+The worker runs a Telegram bot. Anyone can subscribe to a place and a score threshold, and
+the bot messages them when the aurora is worth going out for:
+
+```
+/subscribe invercargill 30    alert me when Invercargill reaches 30/100
+/subscribe tekapo             default threshold (30)
+/list                         my alerts
+/now                          scores for every place right now
+/unsubscribe all
+```
+
+Every five minutes the worker scores each subscribed place and messages the chats whose
+threshold is reached, at most once every 6 hours per place, so a long storm is one alert and
+not dozens. An alert says where to look and why:
+
+```
+🌌 Aurora alert: Invercargill
+Visibility score 42/100 (good).
+Look south: the oval is about 12° above the horizon (35% aurora probability at 55°S).
+Kp 6.3, Bz -11.8 nT, cloud 20%.
+```
+
+To turn it on, create a bot with [@BotFather](https://t.me/BotFather) and set
+`AURORA_TELEGRAM_BOT_TOKEN` (for Docker Compose, in a `.env` file next to
+`docker-compose.yml`). Without a token the bot and alerts stay off and everything else works.
+Chats that block the bot are removed automatically.
 
 ## Kp forecast with machine learning
 
@@ -145,7 +174,7 @@ cd frontend && npm test && npm run lint && npm run typecheck && npm run format:c
 - [x] Project skeleton, Docker Compose, CI
 - [x] Ingestion of solar wind, Kp and OVATION; nowcast API with visibility score
 - [x] Dashboard: NZ map with the auroral oval, Kp, Bz and solar wind charts
-- [ ] Alerts by location and threshold (Telegram / email)
+- [x] Alerts by location and threshold (Telegram bot)
 - [ ] Public deployment and live demo
 - [x] Kp forecasting with an LSTM model ([kp-forecast](https://github.com/Flagos21/kp-forecast)) served through the API
 

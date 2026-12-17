@@ -24,7 +24,11 @@ services:
   worker:
     build: ./backend
     command: ["python", "-m", "app.worker"]
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # Optional: set in a .env file next to this one to turn on Telegram alerts.
+      AURORA_TELEGRAM_BOT_TOKEN: ${AURORA_TELEGRAM_BOT_TOKEN:-}
+      AURORA_DASHBOARD_URL: ${AURORA_DASHBOARD_URL:-http://localhost:3000}
     depends_on:
       db: { condition: service_healthy }
     restart: unless-stopped
