@@ -45,5 +45,13 @@ services:
     ports: ["3000:3000"]
     depends_on: [api]
 
+  # Chilean satellite tracker (3D globe + passes), refreshes TLE from CelesTrak.
+  satelites:
+    build: ./satelites-chile
+    ports: ["8080:8080"]
+    volumes: [satdata:/data]
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  satdata:
