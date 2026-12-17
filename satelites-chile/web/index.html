@@ -164,7 +164,7 @@ let sats = [], sel = null, world = null, auto = {tle:'',src:''}, source = '';
 // ----- simulated clock
 let speed = 1, base = Date.now(), perf0 = performance.now();
 const simNow = () => new Date(base + (performance.now()-perf0)*speed);
-function setSpeed(v){ base = +simNow(); perf0 = performance.now(); speed = v;
+function setSpeed(v){ base = v===1 ? Date.now() : +simNow(); perf0 = performance.now(); speed = v; // real time jumps back to now
   document.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.sp===v))); }
 
 // ----- orbit maths
@@ -449,7 +449,7 @@ function tick(){
     el.querySelector('.over').textContent = (c ? 'Sobre '+c : 'Sobre el océano')+' · '+fmtN(p.speed*3600)+' km/h · '+(sunlit(p.pos,sun)?'al sol':'en la sombra de la Tierra');
   }
   $('clock').firstChild.textContent = d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  $('clock').querySelector('small').textContent = speed===1 ? 'Tu hora local' : `Simulación ×${speed} · ${d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'})}`;
+  $('clock').querySelector('small').textContent = speed===1 ? 'Tu hora local' : `Simulación ×${speed} · ${d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'})} · Tiempo real vuelve a ahora`;
   drawFlat();
 }
 function pick(s){
