@@ -163,6 +163,13 @@ cd backend && pytest && ruff check . && ruff format --check .
 cd frontend && npm test && npm run lint && npm run typecheck && npm run format:check
 ```
 
+## Chilean satellite tracker
+
+[`satelites-chile/`](satelites-chile/) is a side project in the same stack: a live 3D globe
+with every Chilean satellite still in orbit (SUCHAI-4, LEMU NGE, FASat-Charlie, FASat-Bravo),
+their orbits, and their next passes over cities in Chile and New Zealand. `docker compose up
+satelites` serves it on http://localhost:8091 (set `SATELITES_PORT` to change it).
+
 ## Tech stack
 
 **Backend**: Python 3.12 · FastAPI · SQLAlchemy 2 · PostgreSQL · httpx · astral · pytest.
