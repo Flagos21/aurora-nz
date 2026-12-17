@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Satélites chilenos en vivo</title>
-<meta name="claude:search" content="Rastreador en vivo de los satélites chilenos en órbita, como SUCHAI-4, LEMU NGE y FASat-Charlie. Muestra un gran globo terrestre en 3D que se puede girar y acercar, con modelos de satélite y sus órbitas a la vez, un mapa plano con zoom y el próximo paso de cada uno sobre una ciudad elegida. Es un satellite tracker al estilo de las vistas 3D de la estación espacial.">
+<meta name="claude:search" content="Rastreador en vivo de los satélites chilenos en órbita, como SUCHAI-4, LEMU NGE y FASat-Charlie. Muestra un gran globo terrestre en 3D que se puede girar y acercar, con modelos de satélite y sus órbitas a la vez, un mapa plano con zoom y el próximo paso de cada uno sobre una ciudad elegida. Explica de dónde salen los datos orbitales y enlaza a otros rastreadores para comparar. Es un satellite tracker al estilo de las vistas 3D de la estación espacial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -72,7 +72,14 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-weight:500;font-size:14px}
 textarea{width:100%;min-height:130px;font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px}
-footer{border-top:1px solid var(--line)}footer details{margin-top:4px}
+footer{border-top:1px solid var(--line)}
+.how h3{font-size:20px;margin:0 0 6px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0 26px;padding:0;list-style:none;counter-reset:st}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.steps b{display:block;font-size:17px;margin-bottom:4px}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.how ul.refs{padding-left:18px;margin:8px 0}.how ul.refs li{margin:6px 0}
+.cmp td a{white-space:nowrap}footer details{margin-top:4px}
 .old{color:#ffb3ad}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -120,6 +127,36 @@ footer{border-top:1px solid var(--line)}footer details{margin-top:4px}
   <details><summary>Ver todos los pasos de las próximas 72 horas</summary>
     <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Satélite</th><th>Inicio</th><th>Duración</th><th>Altura máxima</th><th>Recorrido</th><th>Se podría ver</th></tr></thead><tbody></tbody></table></div>
   </details>
+</div></section>
+
+<section class="band how"><div class="wrap">
+  <h2>Cómo sabemos dónde está cada satélite</h2>
+  <p>Ningún satélite envía su posición a esta página. La posición se calcula con física a partir de mediciones de radar públicas, del mismo modo que lo hacen los demás rastreadores.</p>
+  <ol class="steps">
+    <li><b>Se mide desde la Tierra</b>La Fuerza Espacial de EE.UU. sigue con radares y telescopios todos los objetos en órbita y publica su catálogo en <a href="https://www.space-track.org" target="_blank" rel="noopener">Space-Track</a>. Cada satélite tiene un número NORAD.</li>
+    <li><b>Se resume en un TLE</b>Con esas mediciones se ajustan los "elementos orbitales" (TLE): la forma y la inclinación de la órbita y en qué punto iba el satélite en un instante dado, que se llama época. <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a> los redistribuye gratis.</li>
+    <li><b>Se calcula con SGP4</b>El modelo SGP4, el mismo con que se generan los TLE, avanza la órbita hasta este segundo. Incluye el roce con la atmósfera y el achatamiento de la Tierra. Aquí lo corre <a href="https://github.com/shashwatak/satellite-js" target="_blank" rel="noopener">satellite.js</a> en tu navegador.</li>
+    <li><b>Se corrige con datos nuevos</b>Las órbitas cambian: la atmósfera frena y baja a los satélites, y los que tienen motor maniobran. Llegan TLE nuevos cada uno o dos días, y el servidor los descarga de CelesTrak cada 6 horas, así que el error no se acumula.</li>
+  </ol>
+  <div class="cols2">
+    <div>
+      <h3>Qué tan preciso es</h3>
+      <p>Cerca de la época del TLE, SGP4 suele acertar a alrededor de un kilómetro, y el error crece unos pocos kilómetros por día. Es poco frente a los 7,5 km que el satélite recorre cada segundo. Lo más común en estos satélites es que el roce con la atmósfera los adelante un poco respecto del cálculo. Si un satélite maniobra, el error dura hasta el siguiente TLE.</p>
+      <p>Las simulaciones ×60 y ×600 proyectan los mismos datos hacia adelante: sirven para unas horas o un par de días y después son solo una estimación.</p>
+      <h3>Referencias</h3>
+      <ul class="refs">
+        <li><a href="https://celestrak.org/NORAD/documentation/gp-data-formats.php" target="_blank" rel="noopener">CelesTrak: formatos de datos GP (TLE)</a></li>
+        <li><a href="https://celestrak.org/publications/AIAA/2006-6753/" target="_blank" rel="noopener">Vallado y otros (2006), "Revisiting Spacetrack Report #3"</a>, la versión de referencia de SGP4</li>
+        <li><a href="https://celestrak.org/publications/AIAA/2006-6753/faq.php" target="_blank" rel="noopener">Preguntas frecuentes sobre SGP4 y su precisión</a></li>
+        <li><a href="https://github.com/shashwatak/satellite-js" target="_blank" rel="noopener">satellite.js</a>, la implementación de SGP4 que usa esta página</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Compara con otros rastreadores</h3>
+      <p>Todos usan TLE del mismo catálogo, así que en tiempo real las posiciones deberían coincidir con las de esta página por unos pocos kilómetros. La columna Datos indica la antigüedad del TLE que usa esta página.</p>
+      <div class="scroll"><table class="cmp stack" id="cmp"><thead><tr><th>Satélite</th><th>Datos</th><th>N2YO</th><th>KeepTrack</th><th>Heavens-Above</th><th>TLE</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
 </div></section>
 
 <footer class="band"><div class="wrap">
@@ -435,6 +472,11 @@ function renderCards(){
   for (const s of sats) $('c'+s.id).onclick = () => pick(s);
   const age = Math.max(...sats.map(s => (Date.now() - s.epoch)/864e5));
   $('src').textContent = source;
+  const L = (u,t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  $('cmp').tBodies[0].innerHTML = sats.map(s => { const id = encodeURIComponent(s.id), a = (Date.now()-s.epoch)/864e5;
+    return `<tr><td><b style="color:${esc(s.c)}">${esc(s.name)}</b></td><td class="${a>7?'old':''}">hace ${fmtN(a,1)} días</td>
+      <td>${L('https://www.n2yo.com/satellite/?s='+id,'Ver')}</td><td>${L('https://keeptrack.space/satellite/'+id,'Ver')}</td>
+      <td>${L('https://www.heavens-above.com/orbit.aspx?satid='+id,'Ver')}</td><td>${L(CT+id,'CelesTrak')}</td></tr>`; }).join('');
   $('age').textContent = `Datos de hace ${fmtN(age,1)} días como máximo.`; $('age').className = age > 7 ? 'old' : '';
   $('links').innerHTML = ORDER.map(id => `<a href="${CT+id}" target="_blank" rel="noopener">${esc(INFO[id].name)}</a>`).join(' · ');
 }
