@@ -21,6 +21,17 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:3000"]
 
+    # Optional: base URL of the kp-forecast service (LSTM Kp forecast), e.g. http://kp:8000
+    kp_forecast_url: str | None = None
+    kp_forecast_ttl_s: float = 300.0
+
+    # Optional: Telegram alerts. Without a token the bot and alerts are disabled.
+    telegram_bot_token: str | None = None
+    telegram_api_url: str = "https://api.telegram.org"
+    alert_interval_s: int = 300
+    alert_cooldown_hours: float = 6.0
+    dashboard_url: str | None = None  # linked from alert messages
+
 
 @lru_cache
 def get_settings() -> Settings:

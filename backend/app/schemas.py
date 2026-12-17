@@ -79,3 +79,30 @@ class OvationOut(BaseModel):
     observation_time: UtcDatetime
     forecast_time: UtcDatetime
     points: list[list[float]]  # [longitude 0-360, latitude, probability %]
+
+
+class KpForecastPoint(BaseModel):
+    time: UtcDatetime
+    kp: float
+    p_storm: float  # probability that Kp >= 5 (G1 storm) in this 3-hour block
+
+
+class KpObserved(BaseModel):
+    time: UtcDatetime
+    kp: float
+
+
+class KpForecastSummary(BaseModel):
+    peak_kp: float
+    peak_time: UtcDatetime
+    max_storm_probability: float
+    aurora_level: str
+    aurora_message: str
+
+
+class KpForecastOut(BaseModel):
+    issued_at: UtcDatetime
+    model: str
+    last_observed: KpObserved
+    forecast: list[KpForecastPoint]
+    summary: KpForecastSummary

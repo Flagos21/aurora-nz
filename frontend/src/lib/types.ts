@@ -67,3 +67,17 @@ export interface Ovation {
   forecast_time: string;
   points: [number, number, number][];
 }
+
+export interface KpForecast {
+  issued_at: string;
+  model: string;
+  last_observed: { time: string; kp: number };
+  forecast: { time: string; kp: number; p_storm: number }[];
+  summary: {
+    peak_kp: number;
+    peak_time: string;
+    max_storm_probability: number;
+    aurora_level: string;
+    aurora_message: string;
+  };
+}

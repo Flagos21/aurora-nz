@@ -16,6 +16,7 @@ services:
     build: ./backend
     environment: &backend-env
       AURORA_DATABASE_URL: postgresql+psycopg://aurora:aurora@db:5432/aurora
+      AURORA_KP_FORECAST_URL: http://kp-forecast:8000
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }
@@ -26,6 +27,11 @@ services:
     environment: *backend-env
     depends_on:
       db: { condition: service_healthy }
+    restart: unless-stopped
+
+  # LSTM Kp forecaster, built straight from its own repository.
+  kp-forecast:
+    build: https://github.com/Flagos21/kp-forecast.git#main
     restart: unless-stopped
 
   web:

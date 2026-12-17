@@ -70,9 +70,18 @@ factor and the part of the oval you are looking at, so the number is never a bla
 | `GET /api/v1/locations` | Preset viewing spots (Stewart Island, Invercargill, Lake Tekapo, ...) |
 | `GET /api/v1/score?lat=-46.41&lon=168.35` | Visibility score and breakdown for any southern-hemisphere point |
 | `GET /api/v1/score/locations` | Scores for every preset location |
+| `GET /api/v1/forecast` | Next-24 h Kp forecast from the LSTM model (needs `AURORA_KP_FORECAST_URL`) |
 | `GET /api/v1/ovation` | Latest OVATION grid around New Zealand (longitudes 0-360, so boxes can cross 180°) |
 
 Interactive docs are served at `/docs`.
+
+## Kp forecast with machine learning
+
+NOAA forecasts Kp three days ahead, but only coarsely. The companion project
+[kp-forecast](https://github.com/Flagos21/kp-forecast) trains an LSTM on decades of Kp history,
+exports it to ONNX and serves it with FastAPI. Aurora NZ calls it through
+`AURORA_KP_FORECAST_URL` and shows both forecasts side by side. If the service is down the API
+serves its last forecast, and without it the rest of the dashboard keeps working.
 
 ## Dashboard
 
@@ -87,6 +96,8 @@ The Next.js frontend shows:
   840 km away and 9° above the horizon...").
 - **Charts**: Bz and solar wind speed over the last 24 hours, and Kp in 3-hour blocks
   (observed vs forecast) against the G1 storm threshold.
+- **Kp forecast**: the next 24 hours from an LSTM model, compared with NOAA's own forecast,
+  with the chance of a geomagnetic storm in each 3-hour block.
 
 The map uses Natural Earth coastlines bundled with the app, so it needs no tile service or API
 key. The browser talks only to the Next.js server, which proxies `/api/v1/*` to the backend
@@ -136,7 +147,7 @@ cd frontend && npm test && npm run lint && npm run typecheck && npm run format:c
 - [x] Dashboard: NZ map with the auroral oval, Kp, Bz and solar wind charts
 - [ ] Alerts by location and threshold (Telegram / email)
 - [ ] Public deployment and live demo
-- [ ] Kp forecasting with an LSTM model ([kp-forecast](https://github.com/Flagos21/kp-forecast)) served through the API
+- [x] Kp forecasting with an LSTM model ([kp-forecast](https://github.com/Flagos21/kp-forecast)) served through the API
 
 ## License
 

@@ -5,9 +5,10 @@ import { useCallback, useState } from "react";
 
 import { usePolling } from "@/lib/api";
 import { nzTime } from "@/lib/format";
-import type { Kp, Now, Ovation, Score, SolarWind } from "@/lib/types";
+import type { Kp, KpForecast, Now, Ovation, Score, SolarWind } from "@/lib/types";
 
 import { BzChart, KpChart, SpeedChart } from "./Charts";
+import { ForecastChart } from "./ForecastChart";
 import { LocationDetail } from "./LocationDetail";
 import { LocationList } from "./LocationList";
 import { StatTiles } from "./StatTiles";
@@ -24,6 +25,7 @@ export function Dashboard() {
   const ovation = usePolling<Ovation>("ovation?lon_min=120&lon_max=220", 5 * 60_000);
   const wind = usePolling<SolarWind[]>("solar-wind?hours=24");
   const kp = usePolling<Kp[]>("kp?days=3", 15 * 60_000);
+  const lstm = usePolling<KpForecast>("forecast", 15 * 60_000);
   const [selected, setSelected] = useState<string | null>("invercargill");
   const onSelect = useCallback((slug: string) => setSelected(slug), []);
 
@@ -78,6 +80,7 @@ export function Dashboard() {
         <BzChart data={wind.data ?? []} />
         <SpeedChart data={wind.data ?? []} />
         <KpChart data={kp.data ?? []} />
+        <ForecastChart forecast={lstm.data} noaa={kp.data ?? []} error={lstm.error} />
       </div>
 
       <footer className="footer">

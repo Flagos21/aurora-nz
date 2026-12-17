@@ -17,8 +17,17 @@ from app.config import get_settings
 from app.db import get_session, init_db
 from app.locations import BY_SLUG, LOCATIONS, Location
 from app.models import KpIndex, OvationSnapshot, SolarWind
-from app.schemas import KpOut, LocationOut, NowOut, OvationOut, ScoreOut, SolarWindOut
+from app.schemas import (
+    KpForecastOut,
+    KpOut,
+    LocationOut,
+    NowOut,
+    OvationOut,
+    ScoreOut,
+    SolarWindOut,
+)
 from app.score import visibility_score
+from app.sources.kpforecast import KpForecastClient
 from app.sources.openmeteo import CloudProvider, CloudSeries, OpenMeteoClient
 from app.timeutil import to_naive_utc, utcnow
 
@@ -33,6 +42,17 @@ def get_cloud_provider() -> CloudProvider:
 
 
 CloudDep = Annotated[CloudProvider, Depends(get_cloud_provider)]
+
+
+@lru_cache
+def get_kp_forecaster() -> KpForecastClient | None:
+    settings = get_settings()
+    if not settings.kp_forecast_url:
+        return None
+    return KpForecastClient(settings.kp_forecast_url, ttl_s=settings.kp_forecast_ttl_s)
+
+
+ForecasterDep = Annotated[KpForecastClient | None, Depends(get_kp_forecaster)]
 
 
 @asynccontextmanager
@@ -89,6 +109,18 @@ def now(session: SessionDep) -> NowOut:
         ovation_observation_time=ovation.observation_time if ovation else None,
         ovation_forecast_time=ovation.forecast_time if ovation else None,
     )
+
+
+@app.get("/api/v1/forecast", response_model=KpForecastOut)
+def forecast(forecaster: ForecasterDep):
+    """Next-24 h Kp forecast from the LSTM model in the kp-forecast service."""
+    if forecaster is None:
+        raise HTTPException(503, "Kp forecast service is not configured")
+    try:
+        return forecaster.forecast()
+    except Exception as exc:
+        log.warning("kp-forecast unavailable", exc_info=True)
+        raise HTTPException(503, "Kp forecast service is unavailable") from exc
 
 
 @app.get("/api/v1/solar-wind", response_model=list[SolarWindOut])
