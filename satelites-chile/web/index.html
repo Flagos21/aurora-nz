@@ -264,12 +264,18 @@ function updateOrbit(s, o, d){
   o.orbit.geometry.dispose(); o.orbit.geometry = new T.BufferGeometry().setFromPoints(pts); o.built = +d;
 }
 
-// camera: azimuth is kept relative to the Earth, so the view stays put while time runs fast
-const cam = {az:0, lat:-.5, r:3.6, follow:false};
-function lookAtGeo(lat, lon){ cam.az = lon/DEG; cam.lat = lat/DEG; }
+// camera: a free (trackball) orientation kept relative to the Earth, so there is no
+// sticking at the poles and the view stays put while time runs fast
+const cam = {q:new T.Quaternion(), r:3.6, follow:false};
+const Y = new T.Vector3(0,1,0), X = new T.Vector3(1,0,0), Z = new T.Vector3(0,0,1);
+function geoQuat(lat, lon){ // camera on the local vertical of lat/lon, north up
+  return new T.Quaternion().setFromAxisAngle(Y, lon/DEG + Math.PI/2).multiply(new T.Quaternion().setFromAxisAngle(X, -lat/DEG));
+}
+function lookAtGeo(lat, lon){ cam.q.copy(geoQuat(lat, lon)); }
 function placeCamera(gm){
-  const a = cam.az + gm, cl = Math.cos(cam.lat);
-  camera.position.set(cam.r*cl*Math.cos(a), cam.r*Math.sin(cam.lat), -cam.r*cl*Math.sin(a));
+  const q = new T.Quaternion().setFromAxisAngle(Y, gm).multiply(cam.q);
+  camera.position.copy(Z).applyQuaternion(q).multiplyScalar(cam.r);
+  camera.up.copy(Y).applyQuaternion(q);
   camera.lookAt(0,0,0);
 }
 function hiddenByEarth(p){
@@ -293,7 +299,8 @@ ro.observe($('stage'));
     const p = ptr.get(e.pointerId); if (!p) return;
     if (ptr.size === 1){
       const k = 2.2/canvas.clientHeight * (cam.r-1)/2.6;
-      cam.az -= (e.clientX-p.x)*k; cam.lat = Math.max(-1.45, Math.min(1.45, cam.lat + (e.clientY-p.y)*k));
+      cam.q.multiply(new T.Quaternion().setFromAxisAngle(Y, -(e.clientX-p.x)*k))
+           .multiply(new T.Quaternion().setFromAxisAngle(X, -(e.clientY-p.y)*k)).normalize();
       if (cam.follow) setFollow(false);
     } else if (ptr.size === 2){
       const [a,b] = [...ptr.values()], dist = Math.hypot(a.x-b.x, a.y-b.y);
@@ -315,7 +322,7 @@ function frame(){
   const sun = eciV(sunEci(d)).normalize(); sunLight.position.copy(sun).multiplyScalar(10);
   if (cam.follow && sel){
     const p = state(sel, d);
-    if (p){ let da = p.lon/DEG - cam.az; da = Math.atan2(Math.sin(da), Math.cos(da)); cam.az += da*.08; cam.lat += (p.lat/DEG - cam.lat)*.08; }
+    if (p) cam.q.slerp(geoQuat(p.lat, p.lon), .08);
   }
   placeCamera(gm);
   const w = canvas.clientWidth, h = canvas.clientHeight;
