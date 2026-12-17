@@ -26,13 +26,13 @@ cada uno sobre ciudades de Chile y Nueva Zelanda.
 ```bash
 # Solo este servicio
 docker build -t satelites-chile satelites-chile
-docker run -p 8080:8080 -v satdata:/data satelites-chile
+docker run -p 8091:8080 -v satdata:/data satelites-chile
 
 # O junto al resto de Aurora NZ
 docker compose up satelites
 ```
 
-Luego abre http://localhost:8080.
+Luego abre http://localhost:8091. El puerto 8091 se cambia con `SATELITES_PORT` en un `.env` junto a `docker-compose.yml`.
 
 | Variable | Por defecto | Qué hace |
 | --- | --- | --- |
