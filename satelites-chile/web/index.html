@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Satélites chilenos en vivo</title>
-<meta name="claude:search" content="Rastreador en vivo de los satélites chilenos en órbita, como SUCHAI-4, LEMU NGE y FASat-Charlie. Muestra un globo terrestre en 3D que se puede girar, con todos los satélites y sus órbitas a la vez, un mapa plano alternativo y el próximo paso de cada uno sobre una ciudad elegida. Es un satellite tracker al estilo de las vistas 3D de la estación espacial.">
+<meta name="claude:search" content="Rastreador en vivo de los satélites chilenos en órbita, como SUCHAI-4, LEMU NGE y FASat-Charlie. Muestra un gran globo terrestre en 3D que se puede girar y acercar, con modelos de satélite y sus órbitas a la vez, un mapa plano con zoom y el próximo paso de cada uno sobre una ciudad elegida. Es un satellite tracker al estilo de las vistas 3D de la estación espacial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -21,18 +21,20 @@ a{color:var(--ink)}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
 #clock{font-size:clamp(22px,3vw,30px);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 #clock small{display:block;font-size:14px;color:var(--dim);font-weight:400}
-.main{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:20px;padding-top:0}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
-.stage{position:relative;background:#03060a;border-radius:8px;overflow:hidden;aspect-ratio:16/11;touch-action:none}
-@media(max-width:600px){.stage{aspect-ratio:1/1}#clock{text-align:left}}
-.stage.flat{aspect-ratio:2/1}
+.stage{position:relative;background:#03060a;overflow:hidden;height:clamp(420px,78vh,940px);touch-action:none;border-block:1px solid var(--line)}
+@media(max-width:600px){.stage{height:72vh}#clock{text-align:left}}
+.tools{position:absolute;top:12px;left:max(2vw,12px);right:max(2vw,12px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.tools>*{pointer-events:auto}
+.tools button,.zoom button{background:rgba(17,25,34,.85);backdrop-filter:blur(4px)}
+.zoom{position:absolute;right:max(2vw,12px);bottom:16px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:48px;height:48px;padding:0;font-size:24px;font-weight:700}
+#hint{margin:8px max(2vw,12px) 0}
 .stage canvas{display:block;width:100%;height:100%;cursor:grab}
 .stage canvas:active{cursor:grabbing}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels div{position:absolute;font:600 13px Archivo,sans-serif;white-space:nowrap;transform:translate(10px,-50%);text-shadow:0 0 4px #000,0 0 2px #000}
 #map2d{display:none;width:100%;height:100%}
 .stage.flat #globe,.stage.flat #labels{display:none}.stage.flat #map2d{display:block}
-.bar3{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-radius:0}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
@@ -44,9 +46,11 @@ button{cursor:pointer}
 #map2d .land{fill:#2b3a45;stroke:#0c1a26;stroke-width:.4}#map2d .hl{fill:#5a3a3a}
 #map2d .night{fill:#000;fill-opacity:.4}
 #map2d .fp{fill-opacity:.08;stroke-opacity:.7;stroke-width:1}
-#map2d .trk{fill:none;stroke-width:1.6;stroke-dasharray:4 4}
+#map2d .trk{fill:none;stroke-width:1.6;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+#map2d .land,#map2d .grat,#map2d .fp{vector-effect:non-scaling-stroke}
+#map2d{cursor:grab}
 #map2d text{font:600 12px Archivo,sans-serif;paint-order:stroke;stroke:#000;stroke-width:3px}
-.list{display:flex;flex-direction:column;gap:10px}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 .sat{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:12px 14px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
 .sat[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
 .sat b{font-size:18px}
@@ -68,10 +72,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-weight:500;font-size:14px}
 textarea{width:100%;min-height:130px;font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px}
-ul.ep{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 24px}
-ul.ep li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
-.tag{font-size:13px;padding:1px 8px;border-radius:99px;background:#14261c;color:#a8e6bd}
-.tag.old{background:#2a1414;color:#ffb3ad}
+footer{border-top:1px solid var(--line)}footer details{margin-top:4px}
+.old{color:#ffb3ad}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -84,27 +86,27 @@ ul.ep li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-
   <div id="clock">--:--:--<small>Cargando datos orbitales…</small></div>
 </div></header>
 
-<section class="band main wrap">
-  <div>
-    <div class="stage" id="stage">
-      <canvas id="globe" aria-label="Globo 3D con los satélites chilenos y sus órbitas"></canvas>
-      <div id="labels"></div>
-      <svg id="map2d" role="img" aria-label="Mapa plano con la posición de los satélites"></svg>
+<section class="stage" id="stage">
+  <canvas id="globe" aria-label="Globo 3D con los satélites chilenos y sus órbitas"></canvas>
+  <div id="labels"></div>
+  <svg id="map2d" role="img" aria-label="Mapa plano con la posición de los satélites"></svg>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Vista">
+      <button id="v3d" aria-pressed="true">Globo 3D</button><button id="v2d" aria-pressed="false">Mapa</button>
     </div>
-    <div class="bar3">
-      <div class="seg" role="group" aria-label="Vista">
-        <button id="v3d" aria-pressed="true">Globo 3D</button><button id="v2d" aria-pressed="false">Mapa</button>
-      </div>
-      <div class="seg" role="group" aria-label="Velocidad">
-        <button data-sp="1" aria-pressed="true">Tiempo real</button><button data-sp="60" aria-pressed="false">×60</button><button data-sp="600" aria-pressed="false">×600</button>
-      </div>
-      <button id="chile">Ver Chile</button>
-      <button id="follow" aria-pressed="false">Seguir satélite</button>
+    <div class="seg" role="group" aria-label="Velocidad">
+      <button data-sp="1" aria-pressed="true">Tiempo real</button><button data-sp="60" aria-pressed="false">×60</button><button data-sp="600" aria-pressed="false">×600</button>
     </div>
-    <p class="note" id="hint">Arrastra para girar el globo, rueda o pellizca para acercar. Cada color es un satélite con su órbita completa; el lado oscuro de la Tierra es donde ahora es de noche.</p>
+    <button id="chile">Ver Chile</button>
+    <button id="follow" aria-pressed="false">Seguir satélite</button>
   </div>
-  <div class="list" id="list"></div>
+  <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>
 </section>
+<p class="note" id="hint"></p>
+
+<section class="band"><div class="wrap">
+  <div class="list" id="list"></div>
+</div></section>
 
 <section class="band passes"><div class="wrap">
   <h2>¿Cuándo pasa sobre tu ciudad?</h2>
@@ -120,17 +122,14 @@ ul.ep li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-
   </details>
 </div></section>
 
-<section class="band"><div class="wrap">
-  <h2>Datos orbitales</h2>
-  <p>Las posiciones se calculan en tu navegador con el modelo SGP4, a partir de los elementos orbitales (TLE) que publica CelesTrak. Con más de una semana de antigüedad pierden precisión.</p>
-  <ul class="ep" id="ep"></ul>
-  <p class="note" id="src"></p>
+<footer class="band"><div class="wrap">
+  <p class="note"><span id="src"></span> <span id="age"></span> Las posiciones se calculan en tu navegador con el modelo SGP4.</p>
   <details><summary>Actualizar los datos a mano</summary>
     <p>Abre en CelesTrak el satélite que quieras, copia sus tres líneas y pégalas aquí (puedes pegar varios). Se guarda solo en este navegador. <span id="links"></span></p>
     <textarea id="tlein" aria-label="Pegar TLE" placeholder="SUCHAI-4&#10;1 69911U ...&#10;2 69911 ..."></textarea>
     <div class="ctl"><button id="use">Usar estos datos</button><button id="reset">Volver a los datos automáticos</button><span class="note" id="msg"></span></div>
   </details>
-</div></section>
+</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -233,25 +232,40 @@ const cityDot = new T.Mesh(new T.SphereGeometry(.012, 12, 8), new T.MeshBasicMat
 earth.add(cityDot);
 const satObjs = new Map();
 
-function earthTexture(){
+function earthTexture(fine){
   const c = document.createElement('canvas'); c.width = 4096; c.height = 2048;
   const x = c.getContext('2d'), p = d3.geoPath(d3.geoEquirectangular().fitSize([4096,2048],{type:'Sphere'}), x);
   x.fillStyle = '#0d2335'; x.fillRect(0,0,4096,2048);
   x.beginPath(); p(d3.geoGraticule10()); x.strokeStyle = 'rgba(120,160,190,.14)'; x.lineWidth = 1.5; x.stroke();
-  for (const f of world.features){
+  for (const f of fine.features){
     const hl = /^(Chile|New Zealand)$/.test(f.properties.name);
     x.beginPath(); p(f); x.fillStyle = hl ? '#a8554c' : '#41535f'; x.fill();
-    x.strokeStyle = hl ? '#ffb3a8' : '#21313c'; x.lineWidth = hl ? 2.5 : 1.2; x.stroke();
+    x.strokeStyle = hl ? '#ffb3a8' : '#21313c'; x.lineWidth = hl ? 1.2 : 1; x.stroke();
   }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   earth.material.map = t; earth.material.needsUpdate = true;
+}
+const panelMat = new T.MeshStandardMaterial({color:0x1d3f8f, metalness:.6, roughness:.35, emissive:0x0a1a40});
+const frameMat = new T.MeshStandardMaterial({color:0xc9d2da, metalness:.8, roughness:.3});
+function satModel(col){ // body in the satellite's colour, two solar wings, a dish; +z = direction of travel
+  const g = new T.Group(), body = new T.MeshStandardMaterial({color:col, metalness:.35, roughness:.45, emissive:col, emissiveIntensity:.25});
+  g.add(new T.Mesh(new T.BoxGeometry(.6, .6, 1), body));
+  for (const sx of [-1, 1]){
+    const wing = new T.Mesh(new T.BoxGeometry(1.5, .04, .8), panelMat); wing.position.x = sx*1.2; g.add(wing);
+    for (let i=1;i<3;i++){ const r = new T.Mesh(new T.BoxGeometry(.03, .06, .82), frameMat); r.position.x = sx*(.45 + i*.5); g.add(r); }
+    const arm = new T.Mesh(new T.BoxGeometry(.45, .06, .06), frameMat); arm.position.x = sx*.42; g.add(arm);
+  }
+  const dish = new T.Mesh(new T.ConeGeometry(.28, .18, 20, 1, true), frameMat); dish.rotation.x = Math.PI; dish.position.y = -.42; g.add(dish);
+  const halo = new T.Mesh(new T.RingGeometry(1.9, 2.15, 40), new T.MeshBasicMaterial({color:col, transparent:true, opacity:0, side:T.DoubleSide}));
+  halo.rotation.x = Math.PI/2; g.add(halo); g.userData.halo = halo;
+  return g;
 }
 function buildSats(){
   for (const o of satObjs.values()){ scene.remove(o.dot, o.orbit); }
   satObjs.clear(); $('labels').innerHTML = '';
   for (const s of sats){
     const col = new T.Color(s.c);
-    const dot = new T.Mesh(new T.SphereGeometry(.018, 16, 12), new T.MeshBasicMaterial({color:col}));
+    const dot = satModel(col);
     const orbit = new T.LineLoop(new T.BufferGeometry(), new T.LineBasicMaterial({color:col, transparent:true, opacity:.5}));
     const label = document.createElement('div'); label.textContent = s.name; label.style.color = s.c;
     $('labels').append(label); scene.add(dot, orbit);
@@ -266,7 +280,8 @@ function updateOrbit(s, o, d){
 
 // camera: a free (trackball) orientation kept relative to the Earth, so there is no
 // sticking at the poles and the view stays put while time runs fast
-const cam = {q:new T.Quaternion(), r:3.6, follow:false};
+const cam = {q:new T.Quaternion(), r:3.6, rt:3.6, follow:false};
+const ZMIN = 1.2, ZMAX = 10, clampR = r => Math.max(ZMIN, Math.min(ZMAX, r));
 const Y = new T.Vector3(0,1,0), X = new T.Vector3(1,0,0), Z = new T.Vector3(0,0,1);
 function geoQuat(lat, lon){ // camera on the local vertical of lat/lon, north up
   return new T.Quaternion().setFromAxisAngle(Y, lon/DEG + Math.PI/2).multiply(new T.Quaternion().setFromAxisAngle(X, -lat/DEG));
@@ -293,24 +308,35 @@ const ro = new ResizeObserver(() => { resize(); if (flat) drawBase(); });
 ro.observe($('stage'));
 
 { // drag, wheel, pinch
-  const ptr = new Map(); let pinch = 0;
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); });
+  const ptr = new Map(), ray = new T.Raycaster(); let pinch = 0, moved = 0;
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); moved = 0; });
   canvas.addEventListener('pointermove', e => {
     const p = ptr.get(e.pointerId); if (!p) return;
     if (ptr.size === 1){
-      const k = 2.2/canvas.clientHeight * (cam.r-1)/2.6;
+      const k = 2.2/canvas.clientHeight * Math.max(.05, cam.r-1)/2.6; moved += Math.abs(e.clientX-p.x) + Math.abs(e.clientY-p.y);
       cam.q.multiply(new T.Quaternion().setFromAxisAngle(Y, -(e.clientX-p.x)*k))
            .multiply(new T.Quaternion().setFromAxisAngle(X, -(e.clientY-p.y)*k)).normalize();
       if (cam.follow) setFollow(false);
     } else if (ptr.size === 2){
       const [a,b] = [...ptr.values()], dist = Math.hypot(a.x-b.x, a.y-b.y);
-      if (pinch) cam.r = Math.max(1.25, Math.min(8, cam.r * pinch/dist)); pinch = dist;
+      if (pinch) cam.rt = cam.r = clampR(cam.r * pinch/dist); pinch = dist;
     }
     p.x = e.clientX; p.y = e.clientY;
   });
-  const up = e => { ptr.delete(e.pointerId); pinch = 0; };
+  const up = e => {
+    if (ptr.size === 1 && moved < 5){ // a click: pick the satellite under the pointer
+      const r = canvas.getBoundingClientRect();
+      ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1), camera);
+      let best = null, bd = 1e9;
+      for (const s of sats){ const o = satObjs.get(s.id), q = o.dot.position.clone().project(camera);
+        const dx = (q.x+1)/2*r.width - (e.clientX-r.left), dy = (1-q.y)/2*r.height - (e.clientY-r.top), dd = Math.hypot(dx,dy);
+        if (dd < 28 && dd < bd && !hiddenByEarth(o.dot.position)){ best = s; bd = dd; } }
+      if (best) pick(best);
+    }
+    ptr.delete(e.pointerId); pinch = 0;
+  };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.r = Math.max(1.25, Math.min(8, cam.r * Math.exp(e.deltaY*.001))); }, {passive:false});
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.rt = clampR(cam.rt * Math.exp(e.deltaY*.0015)); }, {passive:false});
 }
 function setFollow(on){ cam.follow = on; $('follow').setAttribute('aria-pressed', String(on)); }
 
@@ -324,6 +350,7 @@ function frame(){
     const p = state(sel, d);
     if (p) cam.q.slerp(geoQuat(p.lat, p.lon), .08);
   }
+  cam.r += (cam.rt - cam.r)*.18;
   placeCamera(gm);
   const w = canvas.clientWidth, h = canvas.clientHeight;
   for (const s of sats){
@@ -331,29 +358,42 @@ function frame(){
     if (!o || !pv?.position) continue;
     if (Math.abs(+d - o.built) > 10*6e4) updateOrbit(s, o, d);
     const v = eciV(pv.position), on = s===sel;
-    o.dot.position.copy(v); o.dot.scale.setScalar(on ? 1.6 : 1);
+    const vel = eciV(pv.velocity).normalize(), dist = camera.position.distanceTo(v);
+    o.dot.position.copy(v); o.dot.up.copy(v).normalize(); o.dot.lookAt(v.clone().add(vel));
+    o.dot.scale.setScalar((dist*.016 + .003) * (on ? 1.35 : 1));
+    o.dot.userData.halo.material.opacity = on ? .9 : 0;
     o.orbit.material.opacity = on ? .95 : .35;
     const q = v.clone().project(camera), hid = hiddenByEarth(v) || q.z > 1;
     o.label.style.display = hid ? 'none' : '';
     o.label.style.left = ((q.x+1)/2*w)+'px'; o.label.style.top = ((1-q.y)/2*h)+'px';
-    o.label.style.fontSize = on ? '15px' : '13px';
+    o.label.style.fontSize = on ? '15px' : '13px'; o.label.style.transform = `translate(${on?18:14}px,-50%)`;
   }
   renderer.render(scene, camera);
 }
 
 // ----- flat map
-let flat = false, proj, path, W = 0;
+let flat = false, proj, path, W = 0, zk = 1;
+const zoom2d = d3.zoom().scaleExtent([1, 12]).on('zoom', e => { zk = e.transform.k; d3.select('#zg').attr('transform', e.transform); drawFlat(); });
+const satIcon = (g, col, on) => { // flat satellite: body + two solar wings
+  g.append('rect').attr('x',-15).attr('y',-4).attr('width',10).attr('height',8).attr('fill','#1d3f8f').attr('stroke',col).attr('stroke-width',1);
+  g.append('rect').attr('x',5).attr('y',-4).attr('width',10).attr('height',8).attr('fill','#1d3f8f').attr('stroke',col).attr('stroke-width',1);
+  g.append('rect').attr('x',-5).attr('y',-5).attr('width',10).attr('height',10).attr('rx',2).attr('fill',col).attr('stroke','#000').attr('stroke-width',1.5);
+  if (on) g.append('circle').attr('r',19).attr('fill','none').attr('stroke',col).attr('stroke-width',2);
+};
 const svg = d3.select('#map2d');
 function drawBase(){
   W = $('stage').clientWidth || 800; const H = $('stage').clientHeight || W/2;
   svg.attr('viewBox',`0 0 ${W} ${H}`);
   proj = d3.geoEquirectangular().fitSize([W,H],{type:'Sphere'}); path = d3.geoPath(proj);
   svg.selectAll('*').remove();
-  svg.append('path').attr('class','ocean').attr('d',path({type:'Sphere'}));
-  svg.append('path').attr('class','grat').attr('d',path(d3.geoGraticule10()));
-  if (world) svg.append('g').selectAll('path').data(world.features).join('path')
+  const z = svg.append('g').attr('id','zg');
+  zoom2d.extent([[0,0],[W,H]]).translateExtent([[0,0],[W,H]]);
+  svg.call(zoom2d).call(zoom2d.transform, d3.zoomIdentity);
+  z.append('path').attr('class','ocean').attr('d',path({type:'Sphere'}));
+  z.append('path').attr('class','grat').attr('d',path(d3.geoGraticule10()));
+  if (world) z.append('g').selectAll('path').data(world.features).join('path')
     .attr('class',d=>/^(Chile|New Zealand)$/.test(d.properties.name)?'land hl':'land').attr('d',path);
-  svg.append('g').attr('id','dyn');
+  z.append('g').attr('id','dyn');
   drawFlat();
 }
 function drawFlat(){
@@ -362,7 +402,7 @@ function drawFlat(){
   const sp = subpoint(sunEci(d), S.gstime(d));
   g.append('path').attr('class','night').attr('d', path(d3.geoCircle().center([sp.lon+180,-sp.lat]).radius(90)()));
   const loc = LOCS[+$('loc').value||0], o = proj([loc[2],loc[1]]);
-  g.append('circle').attr('cx',o[0]).attr('cy',o[1]).attr('r',5).attr('fill','none').attr('stroke','#ffd23f').attr('stroke-width',2.5);
+  g.append('circle').attr('cx',o[0]).attr('cy',o[1]).attr('r',5/zk).attr('fill','none').attr('stroke','#ffd23f').attr('stroke-width',2.5/zk);
   for (const s of sats){
     const p = state(s, d); if (!p) continue;
     const on = s===sel;
@@ -371,16 +411,17 @@ function drawFlat(){
     if (on){ const pts = []; for (let m=-45;m<=90;m++){ const q = state(s, new Date(+d+m*6e4)); if (q) pts.push([q.lon,q.lat]); }
       g.append('path').attr('class','trk').attr('stroke',s.c).attr('d', path({type:'LineString',coordinates:pts})); }
     const [x,y] = proj([p.lon,p.lat]);
-    g.append('circle').attr('cx',x).attr('cy',y).attr('r',on?7:5).attr('fill',s.c).attr('stroke','#000').attr('stroke-width',2).style('cursor','pointer').on('click',()=>pick(s));
-    g.append('text').attr('x', x>W-110?x-10:x+10).attr('y',Math.max(14,y-8)).attr('text-anchor',x>W-110?'end':'start').attr('fill',s.c).text(s.name);
+    const ic = g.append('g').attr('transform',`translate(${x},${y}) scale(${(on?1.25:1)/zk})`).style('cursor','pointer').on('click',()=>pick(s));
+    satIcon(ic, s.c, on);
+    ic.append('text').attr('x',20).attr('y',-10).attr('fill',s.c).text(s.name);
   }
 }
 function setView(f){
   flat = f; $('stage').classList.toggle('flat', f);
   $('v3d').setAttribute('aria-pressed', String(!f)); $('v2d').setAttribute('aria-pressed', String(f));
   $('chile').hidden = $('follow').hidden = f;
-  $('hint').textContent = f ? 'Línea punteada: trayectoria del satélite elegido (45 min atrás, 90 adelante). Círculos: zona desde donde se ve cada satélite. Sombra: noche. Anillo amarillo: tu ciudad.'
-    : 'Arrastra para girar el globo, rueda o pellizca para acercar. Cada color es un satélite con su órbita completa; el lado oscuro de la Tierra es donde ahora es de noche.';
+  $('hint').textContent = f ? 'Arrastra y usa la rueda para moverte. Punteado: trayectoria del satélite elegido. Círculos: desde dónde se ve cada uno.'
+    : 'Arrastra para girar, rueda o + y − para acercar, toca un satélite para elegirlo.';
   store.set('sat-view', f ? '2d' : '3d');
   if (f) drawBase(); else resize();
 }
@@ -392,10 +433,9 @@ function renderCards(){
       <div class="nums"><div><span>Latitud</span><b class="lat">–</b></div><div><span>Longitud</span><b class="lon">–</b></div><div><span>Altura</span><b class="alt">–</b></div></div>
       <div class="over"></div></button>`).join('');
   for (const s of sats) $('c'+s.id).onclick = () => pick(s);
-  const now = Date.now();
-  $('ep').innerHTML = sats.map(s => { const age = (now - s.epoch)/864e5;
-    return `<li><span>${esc(s.name)}</span><span>${s.epoch.toLocaleDateString('es-CL',{day:'numeric',month:'short'})} <span class="tag${age>7?' old':''}">${fmtN(age,1)} días</span></span></li>`; }).join('');
+  const age = Math.max(...sats.map(s => (Date.now() - s.epoch)/864e5));
   $('src').textContent = source;
+  $('age').textContent = `Datos de hace ${fmtN(age,1)} días como máximo.`; $('age').className = age > 7 ? 'old' : '';
   $('links').innerHTML = ORDER.map(id => `<a href="${CT+id}" target="_blank" rel="noopener">${esc(INFO[id].name)}</a>`).join(' · ');
 }
 function tick(){
@@ -493,8 +533,10 @@ $('loc').onchange = () => { store.set('sat-loc', $('loc').value); passes(); draw
 $('minel').onchange = passes;
 $('v3d').onclick = () => setView(false); $('v2d').onclick = () => setView(true);
 document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp));
-$('chile').onclick = () => { setFollow(false); lookAtGeo(-36, -71); cam.r = 3.2; };
+$('chile').onclick = () => { setFollow(false); lookAtGeo(-36, -71); cam.rt = 2.6; };
 $('follow').onclick = () => setFollow(!cam.follow);
+const zoomBy = f => flat ? svg.transition().duration(250).call(zoom2d.scaleBy, 1/f) : (cam.rt = clampR(1 + (cam.rt-1)*f));
+$('zin').onclick = () => zoomBy(.6); $('zout').onclick = () => zoomBy(1/.6);
 $('use').onclick = () => { const t = $('tlein').value;
   if (useTLE(t, 'Fuente: TLE pegados a mano en este navegador.')){ store.set('sat-tle', t); $('msg').textContent = 'Listo, datos actualizados.'; }
   else $('msg').textContent = 'No encontré TLE válidos en el texto.'; };
@@ -503,14 +545,15 @@ $('reset').onclick = () => { store.set('sat-tle', null); useTLE(auto.tle, auto.s
 (async () => {
   lookAtGeo(-30, -75);
   try{
-    const [topo, a] = await Promise.all([fetch('countries.json').then(r=>r.json()), loadAuto()]);
+    const [topo, topo50, a] = await Promise.all([fetch('countries.json').then(r=>r.json()), fetch('countries50.json').then(r=>r.json()), loadAuto()]);
     world = topojson.feature(topo, topo.objects.countries); auto = a;
-    earthTexture();
+    earthTexture(topojson.feature(topo50, topo50.objects.countries));
   }catch{ $('clock').querySelector('small').textContent = 'No se pudieron cargar los datos.'; return; }
   resize();
+  if (camera.aspect < 1) cam.r = cam.rt = 3.6 * .8 / Math.max(.5, camera.aspect);
   const mine = store.get('sat-tle');
   if (!(mine && useTLE(mine, 'Fuente: TLE pegados a mano en este navegador.'))) useTLE(auto.tle, auto.src);
-  if (store.get('sat-view') === '2d') setView(true);
+  setView(store.get('sat-view') === '2d');
   frame();
   setInterval(tick, 1000);
   setInterval(passes, 5*6e4);
