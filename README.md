@@ -7,8 +7,10 @@ NOAA's Space Weather Prediction Center into a single, explainable answer for pla
 New Zealand: an **Aurora Visibility Score** from 0 to 100, with alerts when it is worth
 heading outside.
 
-> Status: early development. The ingestion pipeline and the scoring API work; the web
-> dashboard and alerts are next (see [Roadmap](#roadmap)).
+![Aurora NZ dashboard on a quiet night: Kp 2.3, the auroral oval far south of New Zealand](docs/dashboard.png)
+
+> Status: in development. Ingestion, the scoring API and the web dashboard work against live
+> data; alerts and a public deployment are next (see [Roadmap](#roadmap)).
 
 ## How it works
 
@@ -25,7 +27,7 @@ heading outside.
                         │  FastAPI  ·  scoring engine  │
                         └──────────────┬───────────────┘
                                        ▼
-                     Dashboard (Next.js) · alerts (Telegram / email)
+                Next.js dashboard (map, charts) · alerts (planned)
 ```
 
 ### Data sources
@@ -68,8 +70,27 @@ factor and the part of the oval you are looking at, so the number is never a bla
 | `GET /api/v1/locations` | Preset viewing spots (Stewart Island, Invercargill, Lake Tekapo, ...) |
 | `GET /api/v1/score?lat=-46.41&lon=168.35` | Visibility score and breakdown for any southern-hemisphere point |
 | `GET /api/v1/score/locations` | Scores for every preset location |
+| `GET /api/v1/ovation` | Latest OVATION grid around New Zealand (longitudes 0-360, so boxes can cross 180°) |
 
 Interactive docs are served at `/docs`.
+
+## Dashboard
+
+The Next.js frontend shows:
+
+- **Stat tiles**: current Kp and NOAA G-scale, the highest Kp expected in the next 24 hours,
+  IMF Bz with its direction, solar wind speed and density, and how fresh the data is.
+- **Map**: the OVATION aurora probability grid over New Zealand and the Southern Ocean, a marker
+  for each place with its score, and a dashed line showing where to look from the selected place.
+- **Location table**: every place with its score and the four factors behind it, plus a
+  plain-language explanation ("Look south: the best visible part of the oval is at 54°S, about
+  840 km away and 9° above the horizon...").
+- **Charts**: Bz and solar wind speed over the last 24 hours, and Kp in 3-hour blocks
+  (observed vs forecast) against the G1 storm threshold.
+
+The map uses Natural Earth coastlines bundled with the app, so it needs no tile service or API
+key. The browser talks only to the Next.js server, which proxies `/api/v1/*` to the backend
+(`API_URL`), so one Docker image works against any backend.
 
 ## Running locally
 
@@ -77,7 +98,8 @@ With Docker:
 
 ```bash
 docker compose up --build
-# API on http://localhost:8000/docs; the worker starts filling the database right away
+# Dashboard on http://localhost:3000, API docs on http://localhost:8000/docs.
+# The worker starts filling the database right away.
 ```
 
 Without Docker (SQLite):
@@ -88,29 +110,33 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 python -m app.worker &          # ingestion
 uvicorn app.api.main:app --reload
+
+cd ../frontend
+npm install
+npm run dev                     # http://localhost:3000, proxies to localhost:8000
 ```
 
 Tests and linting:
 
 ```bash
-cd backend
-pytest
-ruff check . && ruff format --check .
+cd backend && pytest && ruff check . && ruff format --check .
+cd frontend && npm test && npm run lint && npm run typecheck && npm run format:check
 ```
 
 ## Tech stack
 
-Python 3.12 · FastAPI · SQLAlchemy 2 · PostgreSQL · httpx · astral · pytest · Docker ·
-GitHub Actions. Frontend (planned): Next.js, TypeScript, MapLibre.
+**Backend**: Python 3.12 · FastAPI · SQLAlchemy 2 · PostgreSQL · httpx · astral · pytest.
+**Frontend**: Next.js 16 · React 19 · TypeScript · MapLibre GL · Recharts · Vitest.
+**Ops**: Docker Compose · GitHub Actions.
 
 ## Roadmap
 
 - [x] Project skeleton, Docker Compose, CI
 - [x] Ingestion of solar wind, Kp and OVATION; nowcast API with visibility score
-- [ ] Dashboard: NZ map with the auroral oval, Kp gauge, Bz and solar wind charts
+- [x] Dashboard: NZ map with the auroral oval, Kp, Bz and solar wind charts
 - [ ] Alerts by location and threshold (Telegram / email)
 - [ ] Public deployment and live demo
-- [ ] Kp forecasting with an LSTM model served through the API
+- [ ] Kp forecasting with an LSTM model ([kp-forecast](https://github.com/Flagos21/kp-forecast)) served through the API
 
 ## License
 

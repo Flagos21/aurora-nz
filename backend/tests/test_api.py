@@ -124,3 +124,21 @@ def test_score_survives_cloud_outage(client):
 
 def test_score_rejects_northern_hemisphere(client):
     assert client.get("/api/v1/score", params={"lat": 45, "lon": 170}).status_code == 422
+
+
+def test_ovation_defaults_to_new_zealand_region(client):
+    body = client.get("/api/v1/ovation").json()
+    assert body["observation_time"] == "2026-12-16T10:05:00Z"
+    # The fixture's point at longitude 10 is outside the NZ box.
+    assert body["points"] and all(140 <= lon <= 200 for lon, _, _ in body["points"])
+    strong = client.get("/api/v1/ovation", params={"min_probability": 50}).json()
+    assert strong["points"] == [[170.0, -62.0, 60.0]]
+
+
+def test_ovation_without_data_is_503(client, session_factory):
+    from app.models import OvationSnapshot
+
+    with session_factory() as session:
+        session.query(OvationSnapshot).delete()
+        session.commit()
+    assert client.get("/api/v1/ovation").status_code == 503

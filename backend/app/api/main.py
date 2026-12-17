@@ -17,7 +17,7 @@ from app.config import get_settings
 from app.db import get_session, init_db
 from app.locations import BY_SLUG, LOCATIONS, Location
 from app.models import KpIndex, OvationSnapshot, SolarWind
-from app.schemas import KpOut, LocationOut, NowOut, ScoreOut, SolarWindOut
+from app.schemas import KpOut, LocationOut, NowOut, OvationOut, ScoreOut, SolarWindOut
 from app.score import visibility_score
 from app.sources.openmeteo import CloudProvider, CloudSeries, OpenMeteoClient
 from app.timeutil import to_naive_utc, utcnow
@@ -104,6 +104,34 @@ def kp(session: SessionDep, days: Annotated[int, Query(ge=1, le=30)] = 3):
     since = utcnow() - timedelta(days=days)
     query = select(KpIndex).where(KpIndex.time >= since).order_by(KpIndex.time)
     return session.scalars(query).all()
+
+
+@app.get("/api/v1/ovation", response_model=OvationOut)
+def ovation(
+    session: SessionDep,
+    lat_min: Annotated[float, Query(ge=-90, le=0)] = -75,
+    lat_max: Annotated[float, Query(ge=-90, le=0)] = -30,
+    lon_min: Annotated[float, Query(ge=0, le=360)] = 140,
+    lon_max: Annotated[float, Query(ge=0, le=360)] = 200,
+    min_probability: Annotated[float, Query(ge=0, le=100)] = 1,
+) -> OvationOut:
+    """Latest OVATION aurora probability grid. Defaults to the region around New Zealand.
+
+    Longitudes are 0-360 (east), so the box can cross the antimeridian (e.g. 140-200).
+    """
+    snapshot = _latest_ovation(session)
+    if snapshot is None:
+        raise HTTPException(503, "No OVATION data ingested yet")
+    points = [
+        p
+        for p in snapshot.points
+        if lat_min <= p[1] <= lat_max and lon_min <= p[0] <= lon_max and p[2] >= min_probability
+    ]
+    return OvationOut(
+        observation_time=snapshot.observation_time,
+        forecast_time=snapshot.forecast_time,
+        points=points,
+    )
 
 
 @app.get("/api/v1/locations", response_model=list[LocationOut])

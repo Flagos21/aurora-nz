@@ -1,0 +1,4 @@
+public/maplibre/
+.next/
+next-env.d.ts
+public/nz-region-land.geojson

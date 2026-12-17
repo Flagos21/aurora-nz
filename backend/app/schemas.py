@@ -73,3 +73,9 @@ class ScoreOut(BaseModel):
     cloud_cover: float | None
     best_view: BestViewOut | None
     ovation_observation_time: UtcDatetime | None
+
+
+class OvationOut(BaseModel):
+    observation_time: UtcDatetime
+    forecast_time: UtcDatetime
+    points: list[list[float]]  # [longitude 0-360, latitude, probability %]
