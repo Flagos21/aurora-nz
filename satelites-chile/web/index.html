@@ -21,20 +21,22 @@ a{color:var(--ink)}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
 #clock{font-size:clamp(22px,3vw,30px);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 #clock small{display:block;font-size:14px;color:var(--dim);font-weight:400}
-.stage{position:relative;background:#03060a;overflow:hidden;height:clamp(420px,78vh,940px);touch-action:none;border-block:1px solid var(--line)}
+.stage{position:relative;background:#03060a;overflow:hidden;height:clamp(420px,74vh,860px);touch-action:none;border:1px solid var(--line);border-radius:10px;max-width:1240px;margin:0 auto;width:calc(100% - 2*max(4vw,16px))}
+.stage.flat .zoom{display:none}
+.stage.flat #map2d{cursor:pointer}
 @media(max-width:600px){.stage{height:72vh}#clock{text-align:left}}
 .tools{position:absolute;top:12px;left:max(2vw,12px);right:max(2vw,12px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
 .tools>*{pointer-events:auto}
 .tools button,.zoom button{background:rgba(17,25,34,.85);backdrop-filter:blur(4px)}
-.zoom{position:absolute;right:max(2vw,12px);bottom:16px;display:flex;flex-direction:column;gap:6px}
+.zoom{position:absolute;right:12px;bottom:16px;display:flex;flex-direction:column;gap:6px}
 .zoom button{width:48px;height:48px;padding:0;font-size:24px;font-weight:700}
-#hint{margin:8px max(2vw,12px) 0}
+#hint{margin:8px auto 0;max-width:1240px;width:calc(100% - 2*max(4vw,16px))}
 .stage canvas{display:block;width:100%;height:100%;cursor:grab}
 .stage canvas:active{cursor:grabbing}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels div{position:absolute;font:600 13px Archivo,sans-serif;white-space:nowrap;transform:translate(10px,-50%);text-shadow:0 0 4px #000,0 0 2px #000}
 #map2d{display:none;width:100%;height:100%;cursor:grab;background:#000}
-.stage.flat{height:auto;aspect-ratio:2/1;max-height:92vh}
+.stage.flat{height:auto;aspect-ratio:2/1;touch-action:auto}
 .stage.flat #globe,.stage.flat #labels{display:none}.stage.flat #map2d{display:block}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-radius:0}
@@ -403,13 +405,10 @@ const proj = d3.geoEquirectangular(), IW = 4096, IH = 2048;
 const img = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 let dayImg = null, nightImg = null;
 const texReady = Promise.all([img('earth-day.jpg'), img('earth-night.jpg')]).then(([d,n]) => { dayImg = d; nightImg = n; shadeAt = 0; });
-const zoom2d = d3.zoom().scaleExtent([1, 16]).on('zoom', e => { zt = e.transform; drawFlat(); });
 function drawBase(){
   const r = map.getBoundingClientRect(); W = r.width || 800; H = r.height || W/2;
   const dpr = Math.min(devicePixelRatio, 2); map.width = Math.round(W*dpr); map.height = Math.round(H*dpr);
   proj.fitSize([W,H], {type:'Sphere'});
-  zoom2d.extent([[0,0],[W,H]]).translateExtent([[0,0],[W,H]]);
-  d3.select(map).call(zoom2d).call(zoom2d.transform, d3.zoomIdentity);
 }
 const MW = 1024, MH = 512, mask = document.createElement('canvas'); mask.width = MW; mask.height = MH;
 function dayNight(d){ // night lights below, daylight on top through a smooth twilight mask
@@ -490,7 +489,7 @@ function setView(f){
   flat = f; $('stage').classList.toggle('flat', f);
   $('v3d').setAttribute('aria-pressed', String(!f)); $('v2d').setAttribute('aria-pressed', String(f));
   $('chile').hidden = $('follow').hidden = f;
-  $('hint').textContent = f ? 'Arrastra y usa la rueda o + y − para acercar. Línea continua: los últimos 20 min del satélite elegido; punteada: su próxima vuelta. Círculo: desde dónde se ve. Toca un punto para elegirlo.'
+  $('hint').textContent = f ? 'Línea continua: los últimos 20 min del satélite elegido; punteada: su próxima vuelta. Círculo: desde dónde se ve. Toca un punto para elegirlo.'
     : 'Arrastra para girar, rueda o + y − para acercar, toca un satélite para elegirlo.';
   store.set('sat-view', f ? '2d' : '3d');
   if (f){ drawBase(); texReady.then(drawFlat); } else resize();
@@ -610,7 +609,7 @@ $('minel').onchange = passes;
 $('v3d').onclick = () => setView(false); $('v2d').onclick = () => setView(true);
 $('chile').onclick = () => { setFollow(false); lookAtGeo(-36, -71); cam.rt = 2.6; };
 $('follow').onclick = () => setFollow(!cam.follow);
-const zoomBy = f => flat ? d3.select(map).transition().duration(250).call(zoom2d.scaleBy, 1/f) : (cam.rt = clampR(1 + (cam.rt-1)*f));
+const zoomBy = f => { cam.rt = clampR(1 + (cam.rt-1)*f); };
 $('zin').onclick = () => zoomBy(.6); $('zout').onclick = () => zoomBy(1/.6);
 $('use').onclick = () => { const t = $('tlein').value;
   if (useTLE(t, 'Fuente: TLE pegados a mano en este navegador.')){ store.set('sat-tle', t); $('msg').textContent = 'Listo, datos actualizados.'; }
