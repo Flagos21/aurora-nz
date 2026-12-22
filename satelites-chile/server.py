@@ -12,6 +12,7 @@ import json
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -31,15 +32,16 @@ def valid_tle(text: str) -> bool:
     return any(a.startswith("1 ") and b.startswith("2 ") for a, b in zip(lines, lines[1:]))
 
 
-def download(ids: list[str], timeout: float = 15) -> str:
+def download(ids: list[str], timeout: float = 10) -> str:
     """Fetch the TLE of each NORAD id from CelesTrak (one request each, as its API asks)."""
-    parts = []
-    for sat_id in ids:
+    def one(sat_id: str) -> str:
         req = urllib.request.Request(CELESTRAK.format(sat_id), headers={"User-Agent": "satelites-chile/1.0"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            body = r.read().decode("utf-8", "replace")
-        if valid_tle(body):
-            parts.append(body.strip())
+            return r.read().decode("utf-8", "replace")
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        bodies = list(pool.map(one, ids))
+    parts = [b.strip() for b in bodies if valid_tle(b)]
     if not parts:
         raise RuntimeError("CelesTrak returned no TLE")
     return "\n".join(parts) + "\n"
