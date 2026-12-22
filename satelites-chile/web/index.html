@@ -94,9 +94,6 @@ footer{border-top:1px solid var(--line)}
     <div class="seg" role="group" aria-label="Vista">
       <button id="v3d" aria-pressed="true">Globo 3D</button><button id="v2d" aria-pressed="false">Mapa</button>
     </div>
-    <div class="seg" role="group" aria-label="Velocidad">
-      <button data-sp="1" aria-pressed="true">Tiempo real</button><button data-sp="60" aria-pressed="false">×60</button><button data-sp="600" aria-pressed="false">×600</button>
-    </div>
     <button id="chile">Ver Chile</button>
     <button id="follow" aria-pressed="false">Seguir satélite</button>
   </div>
@@ -135,7 +132,6 @@ footer{border-top:1px solid var(--line)}
     <div>
       <h3>Qué tan preciso es</h3>
       <p>Cerca de la época del TLE, SGP4 suele acertar a alrededor de un kilómetro, y el error crece unos pocos kilómetros por día. Es poco frente a los 7,5 km que el satélite recorre cada segundo. Lo más común en estos satélites es que el roce con la atmósfera los adelante un poco respecto del cálculo. Si un satélite maniobra, el error dura hasta el siguiente TLE.</p>
-      <p>Las simulaciones ×60 y ×600 proyectan los mismos datos hacia adelante: sirven para unas horas o un par de días y después son solo una estimación.</p>
       <h3>Referencias</h3>
       <ul class="refs">
         <li><a href="https://celestrak.org/NORAD/documentation/gp-data-formats.php" target="_blank" rel="noopener">CelesTrak: formatos de datos GP (TLE)</a></li>
@@ -191,11 +187,8 @@ const dir = az => ['N','NE','E','SE','S','SO','O','NO'][Math.round(((az*DEG)%360
 
 let sats = [], sel = null, world = null, auto = {tle:'',src:''}, source = '';
 
-// ----- simulated clock
-let speed = 1, base = Date.now(), perf0 = performance.now();
-const simNow = () => new Date(base + (performance.now()-perf0)*speed);
-function setSpeed(v){ base = v===1 ? Date.now() : +simNow(); perf0 = performance.now(); speed = v; // real time jumps back to now
-  document.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.sp===v))); }
+// ----- clock: always real time
+const simNow = () => new Date();
 
 // ----- orbit maths
 function parseTLE(txt){
@@ -531,7 +524,7 @@ function tick(){
     el.querySelector('.over').textContent = (c ? 'Sobre '+c : 'Sobre el océano')+' · '+fmtN(p.speed*3600)+' km/h · '+(sunlit(p.pos,sun)?'al sol':'en la sombra de la Tierra');
   }
   $('clock').firstChild.textContent = d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  $('clock').querySelector('small').textContent = speed===1 ? 'Tu hora local' : `Simulación ×${speed} · ${d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'})} · Tiempo real vuelve a ahora`;
+  $('clock').querySelector('small').textContent = 'Tu hora local';
   drawFlat();
 }
 function pick(s){
@@ -615,7 +608,6 @@ $('loc').value = store.get('sat-loc') || '0';
 $('loc').onchange = () => { store.set('sat-loc', $('loc').value); passes(); drawFlat(); };
 $('minel').onchange = passes;
 $('v3d').onclick = () => setView(false); $('v2d').onclick = () => setView(true);
-document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp));
 $('chile').onclick = () => { setFollow(false); lookAtGeo(-36, -71); cam.rt = 2.6; };
 $('follow').onclick = () => setFollow(!cam.follow);
 const zoomBy = f => flat ? d3.select(map).transition().duration(250).call(zoom2d.scaleBy, 1/f) : (cam.rt = clampR(1 + (cam.rt-1)*f));
